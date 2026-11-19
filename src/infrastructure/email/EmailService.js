@@ -41,6 +41,9 @@ class EmailService {
       'Rafael Alves': 'rafael.alves@formeld.com',
       'Sidnei Trindade': 'sidnei.trindade@formeld.com',
       'Flávio Silva': 'flavio.silva@formeld.com',
+      'Daniel Nascimento': 'daniel.nascimento@formeld.com',
+      'Matheus Lamb': 'matheus.lamb@formeld.com',
+      'Josenilda Dias': 'josenilda.dias@formeld.com',
     };
 
     const toEmail = emailMap[application.entrevistador] || 'sidnei.trindade@formeld.com';
