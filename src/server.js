@@ -14,9 +14,11 @@ async function start() {
     await sequelize.authenticate();
     console.log('Database connected successfully.');
     
-    // Sync models (in production use migrations)
-    await sequelize.sync({ alter: true });
-    console.log('Database synchronized.');
+    // Sync models - disabled alter in production/TiDB since migrations manage schema
+    if (process.env.DB_SYNC === 'true') {
+      await sequelize.sync({ alter: true });
+      console.log('Database synchronized.');
+    }
 
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);

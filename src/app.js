@@ -1,8 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
 const path = require('path');
 const applicationRoutes = require('./interface/routes/applicationRoutes');
+const adminAuthRoutes = require('./interface/routes/adminAuthRoutes');
+const adminApplicationRoutes = require('./interface/routes/adminApplicationRoutes');
 const sequelize = require('./infrastructure/database');
 
 const rateLimit = require('express-rate-limit');
@@ -15,21 +18,39 @@ app.set('trust proxy', 1);
 
 // Security middlewares
 app.use(helmet({
-  crossOriginResourcePolicy: false, // Permite carregar recursos de outras origens se necessário
+  crossOriginResourcePolicy: false,
 }));
+
+// CORS configurado para origens permitidas
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim())
+  : ['http://localhost:5173', 'http://localhost:3000', 'https://form-vagas-frontend.vercel.app'];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origem não permitida pela política CORS.'));
+  },
+  credentials: true,
+}));
+
+app.use(cookieParser());
+app.use(express.json());
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 100, // Limite de 100 requisições por IP
+  max: 200, // Limite de 200 requisições gerais por IP
   message: { error: 'Muitas requisições vindas deste IP, tente novamente mais tarde.' }
 });
 
 app.use('/api/', limiter);
-app.use(cors());
-app.use(express.json());
 
 // Routes
 app.use('/api/applications', applicationRoutes);
+app.use('/api/admin/auth', adminAuthRoutes);
+app.use('/api/admin/applications', adminApplicationRoutes);
 
 // Static files for uploads (optional if using direct download)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));

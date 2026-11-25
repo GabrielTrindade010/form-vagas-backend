@@ -21,15 +21,25 @@ class EmailService {
     });
   }
 
-  async sendApplicationEmail(application, pdfFileName) {
-    const uploadsDir = process.env.VERCEL 
-      ? '/tmp' 
-      : path.join(__dirname, '../../../uploads');
-      
-    const pdfPath = path.join(uploadsDir, pdfFileName);
-    
-    if (!fs.existsSync(pdfPath)) {
-      throw new Error('Arquivo PDF não encontrado para envio por e-mail.');
+  async sendApplicationEmail(application, pdfFileNameOrBuffer, customRecipient = null) {
+    let attachmentOption = null;
+
+    if (Buffer.isBuffer(pdfFileNameOrBuffer)) {
+      attachmentOption = {
+        filename: `Solicitação_de_Trabalho_${application.fullName.replace(/\s+/g, '_')}.pdf`,
+        content: pdfFileNameOrBuffer,
+      };
+    } else {
+      const uploadsDir = process.env.VERCEL 
+        ? '/tmp' 
+        : path.join(__dirname, '../../../uploads');
+      const pdfPath = path.join(uploadsDir, pdfFileNameOrBuffer);
+      if (fs.existsSync(pdfPath)) {
+        attachmentOption = {
+          filename: `Solicitação_de_Trabalho_${application.fullName.replace(/\s+/g, '_')}.pdf`,
+          path: pdfPath,
+        };
+      }
     }
 
     const emailMap = {
@@ -46,7 +56,7 @@ class EmailService {
       'Josenilda Dias': 'josenilda.dias@formeld.com',
     };
 
-    const toEmail = emailMap[application.entrevistador] || 'sidnei.trindade@formeld.com';
+    const toEmail = customRecipient || emailMap[application.entrevistador] || 'sidnei.trindade@formeld.com';
 
     const mailOptions = {
       from: `"Solicitação de Trabalho " <${process.env.SMTP_USER}>`,
@@ -60,12 +70,7 @@ Candidato: ${application.fullName}
 Vaga: ${application.nomeVaga}
 E-mail: ${application.email || 'Não informado'}
 Telefone: ${application.phone}`,
-      attachments: [
-        {
-          filename: `Solicitação_de_Trabalho_${application.fullName.replace(/\s+/g, '_')}.pdf`,
-          path: pdfPath,
-        },
-      ],
+      attachments: attachmentOption ? [attachmentOption] : [],
     };
 
     try {

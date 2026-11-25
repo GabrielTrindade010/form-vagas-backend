@@ -2,6 +2,12 @@ const { Sequelize } = require('sequelize');
 require('mysql2'); // Explicitly required for Vercel bundling
 require('dotenv').config();
 
+const dbPort = parseInt(process.env.DB_PORT, 10) || 4000;
+const isSSL = process.env.DB_SSL === 'false' ? false : {
+  require: true,
+  rejectUnauthorized: false
+};
+
 const sequelize = new Sequelize(
   process.env.DB_NAME,
   process.env.DB_USER,
@@ -10,13 +16,8 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     dialect: 'mysql',
     logging: false,
-    port: 4000,
-    dialectOptions: {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false
-      }
-    },
+    port: dbPort,
+    dialectOptions: isSSL ? { ssl: isSSL } : {},
     pool: {
       max: 5,
       min: 0,
