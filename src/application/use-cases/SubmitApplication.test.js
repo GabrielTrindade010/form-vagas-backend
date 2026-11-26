@@ -22,6 +22,8 @@ describe('SubmitApplication Use Case', () => {
   it('should successfully submit an application and generate a PDF', async () => {
     const inputData = {
       fullName: 'Test User',
+      nomeVaga: 'Inspetor de Qualidade',
+      entrevistador: 'Daniel Nascimento',
       email: 'test@example.com',
       phone: '11999999999',
       professionalSummary: 'Summary here',

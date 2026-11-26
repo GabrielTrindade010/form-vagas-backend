@@ -22,16 +22,37 @@ app.use(helmet({
 }));
 
 // CORS configurado para origens permitidas
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim())
-  : ['http://localhost:5173', 'http://localhost:3000', 'https://form-vagas-frontend.vercel.app'];
+const defaultOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'https://form-vagas-frontend.vercel.app',
+];
+
+const envOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean)
+  : [];
+
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    // Permitir requisições sem origem (como mobile, curl, Postman ou same-origin server-side)
+    if (!origin) {
       return callback(null, true);
     }
-    return callback(new Error('Origem não permitida pela política CORS.'));
+
+    const normalizedOrigin = origin.replace(/\/$/, '');
+
+    // Verifica se está na lista permitida ou é preview da Vercel (*.vercel.app)
+    const isAllowed = allowedOrigins.includes(normalizedOrigin) ||
+      /\.vercel\.app$/.test(new URL(origin).hostname);
+
+    if (isAllowed) {
+      return callback(null, true);
+    }
+
+    console.warn(`[CORS] Origem bloqueada: ${origin}`);
+    return callback(new Error(`Origem ${origin} não permitida pela política CORS.`));
   },
   credentials: true,
 }));

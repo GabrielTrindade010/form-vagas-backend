@@ -12,11 +12,11 @@ module.exports = async (req, res) => {
     try {
       setupAssociations();
       await sequelize.authenticate();
-      // In serverless, we might not want to sync on every request, 
-      // but for simplicity in this dev phase:
-      await sequelize.sync({ alter: true });
+      if (process.env.DB_SYNC === 'true') {
+        await sequelize.sync({ alter: true });
+      }
       isDbConnected = true;
-      console.log('Database connected and synchronized in serverless function');
+      console.log('Database connected in serverless function');
     } catch (error) {
       console.error('Database connection error:', error);
     }
@@ -25,3 +25,4 @@ module.exports = async (req, res) => {
   // Forward to Express app
   return app(req, res);
 };
+
